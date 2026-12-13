@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تنظیمات ویرا</title>
+  <meta name="manifest.open_in_tab" content="true">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/vira-mark.svg" width="48" height="48" alt="">
+      <div><h1>تنظیمات ویرا</h1><p class="brand-line">انتخاب کن، بهترش کن.</p><p class="brand-note">با ویرا بهتر بنویس.</p></div>
+    </header>
+    <nav aria-label="بخش‌های تنظیمات">
+      <a href="#general">عمومی</a><a href="#provider">اتصال</a><a href="#profiles">پروفایل‌ها</a>
+      <a href="#confidential">عبارت‌های محرمانه</a><a href="#websites">وب‌سایت‌ها</a><a href="#data">داده‌ها</a>
+    </nav>
+    <form>
+      <fieldset id="settings-fields" disabled>
+        <section id="general">
+          <h2>تنظیمات عمومی</h2>
+          <p>ویرا برای تشخیص انتخاب شما در صفحات وب به دسترسی نیاز دارد. متن تنها پس از انتخاب یک دستور نگارشی به سرویس شما ارسال می‌شود.</p>
+          <label><input id="enabled" type="checkbox"> فعال‌سازی دستیار نگارش</label>
+          <p id="version"></p>
+          <label class="field">ظاهر
+            <select id="appearance"><option value="system">مطابق سیستم</option><option value="light">روشن</option><option value="dark">تیره</option></select>
+          </label>
+          <p>میانبر دستیار <kbd dir="ltr">Alt + Shift + A</kbd> است و در تنظیمات میانبر افزونه‌های Chrome تغییر می‌کند.</p>
+        </section>
+        <section id="provider">
+          <h2>اتصال به هوش مصنوعی</h2>
+          <label class="field">آدرس پایه API <input id="base" dir="ltr" type="url" maxlength="2048" placeholder="https://api.example.com/v1"></label>
+          <p id="http-warning" class="warning" hidden>ارتباط HTTP رمزنگاری نمی‌شود. برای سرورهای راه دور از HTTPS استفاده کنید.</p>
+          <label class="field">کلید API <input id="key" dir="ltr" type="password" maxlength="4096" autocomplete="off"></label>
+          <button id="reveal" type="button" aria-pressed="false">نمایش کلید</button>
+          <label class="field">شناسه مدل <input id="model" dir="ltr" list="models" maxlength="500"><datalist id="models"></datalist></label>
+          <div class="row"><button id="discover" type="button">دریافت مدل‌ها</button><button id="test" type="button">آزمایش اتصال</button></div>
+          <p id="connection" role="status"></p>
+        </section>
+        <section id="profiles"><h2>پروفایل‌های نگارش</h2><button id="add-profile" type="button">پروفایل جدید</button><div id="profile-list"></div></section>
+        <section id="confidential">
+          <h2>کلمات و عبارت‌های محرمانه</h2>
+          <p>عبارت‌ها پیش از ارسال با تطبیق دقیق جایگزین می‌شوند. ویرا پس از دریافت پاسخ، جایگزین‌های دست‌نخورده را برمی‌گرداند. این روش تشخیص خودکار یا تضمین محرمانگی فراهم نمی‌کند.</p>
+          <label class="field">جست‌وجوی عبارت<input id="mapping-search" type="search" placeholder="عبارت اصلی یا جایگزین"></label><button id="add-mapping" type="button">عبارت جدید</button><div id="mapping-list"></div>
+        </section>
+        <section id="websites">
+          <h2>مدیریت وب‌سایت‌ها</h2>
+          <p>ویرا در دامنه‌های این فهرست و زیردامنه‌هایشان متوقف می‌شود. تغییرات بلافاصله در صفحه‌های باز هم اعمال می‌شوند.</p>
+          <div class="row"><label class="field">دامنه مستثنا <input id="domain" dir="ltr" placeholder="example.com"></label><button id="add-domain" type="button">افزودن دامنه</button></div>
+          <ul id="domain-list"></ul>
+        </section>
+        <section id="data">
+          <h2>مدیریت داده‌ها</h2>
+          <div class="transfer">
+            <h3>خروجی تنظیمات</h3>
+            <label><input id="include-mappings" type="checkbox"> افزودن عبارت‌های محرمانه به خروجی</label>
+            <label><input id="include-connection" type="checkbox"> افزودن اطلاعات اتصال به خروجی</label>
+            <small>اطلاعات اتصال شامل آدرس سرویس، مدل و کلید API است. کلید در فایل به‌صورت متن ساده ذخیره می‌شود.</small>
+            <button id="export" type="button">خروجی JSON</button>
+          </div>
+          <div class="transfer">
+            <h3>بازیابی تنظیمات</h3>
+            <label class="field">ورود تنظیمات از JSON <input id="import" type="file" accept=".json,application/json"></label>
+            <button id="apply-import" class="primary" type="button" disabled>اعمال تنظیمات فایل</button>
+          </div>
+        </section>
+      </fieldset>
+      <footer class="row"><button class="primary" type="submit">ذخیره تنظیمات</button><span id="feedback" role="status"></span></footer>
+    </form>
+    <div id="save-toast" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

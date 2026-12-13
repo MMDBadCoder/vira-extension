@@ -1,0 +1,35 @@
+{
+  "name": "vira-extension",
+  "version": "1.5.0",
+  "scripts": {
+    "test": "vitest run",
+    "prepare": "wxt prepare",
+    "build": "wxt build -b chrome --mv3",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "xvfb-run -a env VIRA_HEADED=1 VIRA_E2E_OUTPUT=test-results/headed PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report-headed playwright test",
+    "verify": "npm run build && npm run typecheck && npm test && npm run test:e2e && npm run test:e2e:headed && npm run test:runtime-errors",
+    "dev": "node scripts/dev.mjs",
+    "test:runtime-errors": "node scripts/verify-runtime-probe.mjs",
+    "package": "wxt zip -b chrome --mv3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@playwright/test": "1.65.2",
+    "@types/chrome": "0.3.10",
+    "@types/node": "26.6.11",
+    "chrome-devtools-mcp": "1.15.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wxt": "0.21.5"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  },
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/vazirmatn": "5.3.1",
+    "diff": "9.0.0"
+  }
+}

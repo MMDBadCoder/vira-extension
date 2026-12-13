@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ویرا — دستیار هوشمند نگارش</title>
+</head>
+<body>
+  <main>
+    <header><img src="/vira-mark.svg" width="38" height="38" alt=""><div><h1>ویرا</h1><p class="brand-line">انتخاب کن، بهترش کن.</p><p class="brand-note">با ویرا بهتر بنویس.</p></div></header>
+    <label class="row"><input id="enabled" type="checkbox" disabled> فعال‌سازی دستیار نگارش</label>
+    <p id="connection"></p>
+    <section id="site-menu" hidden aria-labelledby="site-title">
+      <div class="site-heading"><span class="site-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span>
+        <div><strong id="site-title">ویرا در این وب‌سایت</strong><bdi id="site-host"></bdi></div></div>
+      <button id="site" type="button"></button>
+    </section>
+    <p id="feedback" role="status"></p>
+    <button id="settings" class="primary" type="button">تنظیمات</button>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

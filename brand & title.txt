@@ -1,0 +1,10 @@
+مشخصه	پیشنهاد
+Brand Name	Vira
+Persian Name	ویرا
+Repository	vira-extension
+Product Title	Vira — AI Writing Assistant
+Chrome Extension Title	ویرا — دستیار هوشمند نگارش
+English Tagline	Your words. Your tone. Your control.
+Persian Tagline	انتخاب کن، بهترش کن.
+با ویرا بهتر بنویس.
+Brand Personality	Minimal, Professional, Calm, Trustworthy

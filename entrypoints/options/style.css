@@ -1,0 +1,37 @@
+@import '@fontsource-variable/vazirmatn';
+body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.75 'Vazirmatn Variable',system-ui,sans-serif; }
+main { max-width:1100px; margin:auto; padding:clamp(16px,4vw,48px); display:grid; grid-template-columns:190px minmax(0,1fr); gap:24px; }
+header {grid-column:1/-1; display:flex; align-items:center; gap:16px; padding:8px 0 24px; border-bottom:1px solid var(--line)}
+h1,h2,h3,p {margin:0} h1{font-size:26px} h2{font-size:21px} h3{font-size:16px} p,header p{color:var(--muted)}
+nav {align-self:start;display:grid;gap:6px} nav a{padding:10px 16px;text-decoration:none;color:var(--muted);border-radius:12px}
+nav a[aria-current]{background:var(--surface);color:var(--ink);box-shadow:inset -3px 0 #199e92;font-weight:700}
+form,fieldset,details,.field {min-width:0} fieldset {border:0;margin:0;padding:0}
+form {background:var(--surface);border:1px solid var(--line);border-radius:20px;align-self:start;overflow:clip}
+section {padding:clamp(18px,3vw,32px);display:grid;gap:18px;align-items:start}
+section h2 {padding-bottom:14px;border-bottom:1px solid var(--line)}
+section button {justify-self:start}
+footer {position:sticky;bottom:0;padding:16px clamp(18px,3vw,32px);border-top:1px solid var(--line);background:var(--surface)}
+.field{gap:6px} button,input:not([type=checkbox]),select{min-height:40px}
+#general>label:not(.field),.transfer,article {padding:16px;background:var(--bg);border-radius:12px}
+#general>label:not(.field){display:flex;align-items:center;gap:8px}
+#provider {grid-template-columns:minmax(0,1fr) auto}
+#provider>* {grid-column:1/-1} #provider:has(#reveal) label:has(#key){grid-column:1} #provider #reveal{grid-column:2;align-self:end}
+#profile-list,#mapping-list,#domain-list {display:grid;gap:10px}
+#profile-list article {display:flex;align-items:baseline;gap:12px} details{flex:1}
+summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere} .grip{cursor:grab;color:var(--muted)}
+details[open]>.field, details[open]>.row, .pair {margin-top:14px}
+.profile-switch{display:flex;align-items:center;gap:4px} textarea{min-height:80px}
+#confidential {grid-template-columns:minmax(0,1fr) auto} #confidential>*{grid-column:1/-1}
+#confidential>.field{grid-column:1} #confidential>#add-mapping{grid-column:2;align-self:end}
+#mapping-list summary bdi {padding-inline:6px} #mapping-list summary span {color:var(--muted)}
+.pair,.transfer {display:grid;gap:12px}.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#websites>.row{align-items:end} #websites .field{flex:1} #domain-list{padding:0;margin:0;list-style:none} #domain-list li{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border-radius:10px}
+#data {grid-template-columns:repeat(2,minmax(0,1fr))} #data h2{grid-column:1/-1} .transfer{align-self:stretch;align-content:start}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr);gap:14px}nav{display:flex;flex-wrap:wrap;gap:4px}nav a{padding:6px 10px}#data,.pair{grid-template-columns:1fr}}
+#save-toast {position:fixed;inset-block-end:24px;inset-inline-start:24px;z-index:2;pointer-events:none;background:#075e53;color:white;border-radius:12px;padding:12px 20px;box-shadow:0 6px 24px #123b3430}
+#save-toast:not(:empty)::before {content:'✓';margin-inline-end:8px}
+#save-toast:empty {opacity:0}
+.transfer small {color:var(--muted)}
+.transfer input[type=file]{max-width:100%}
+form:has(:is(#data,#websites):not([hidden])) footer button[type=submit] {display:none}
+form:has(:is(#data,#websites):not([hidden])) footer:has(#feedback:empty) {display:none}
