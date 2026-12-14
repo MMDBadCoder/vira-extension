@@ -2,7 +2,7 @@ import { activeSite } from '../lib/active-site';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { localizeProfiles, defaults, excluded, hostname, matchingDomains, parseSettings, type Connection, type Settings } from '../lib/settings';
-import { complete, mask, maxTextLength, providerRequest, restore } from '../lib/rewrite';
+import { complete, mask, maxTextLength, providerRequest, restoreResult } from '../lib/rewrite';
 
 type State = { settings: Settings; connection: Connection; apiKey: string; revision: number };
 const keys = ['settings', 'connection', 'apiKey', 'revision'] as const;
@@ -199,7 +199,11 @@ export default defineBackground(() => {
     if (channel === 'vira-context') {
       const item = { port, urls };
       controlPorts.add(item);
-      port.onDisconnect.addListener(() => controlPorts.delete(item));
+      port.onDisconnect.addListener(() => {
+        // Chrome reports cached-page port closures through this callback only.
+        void browser.runtime.lastError;
+        controlPorts.delete(item);
+      });
       void notify([item]);
       return;
     }
@@ -207,6 +211,7 @@ export default defineBackground(() => {
     const controller = new AbortController();
     const operation = { controller, urls };
     port.onDisconnect.addListener(() => {
+      void browser.runtime.lastError;
       controller.abort();
       if (pending.get(tabId) === operation) pending.delete(tabId);
     });
@@ -241,15 +246,17 @@ export default defineBackground(() => {
         if (controller.signal.aborted) return;
         const source = message.text;
         const mappings = settings.mappings.filter((mapping) => mapping.enabled);
-        const output = await complete(settings, apiKey, instruction, mask(source, mappings),
+        const used: typeof mappings = [];
+        const masked = mask(source, mappings, used);
+        const output = await complete(settings, apiKey, mask(instruction, mappings), masked,
           AbortSignal.any([controller.signal, AbortSignal.timeout(27_000)]));
         const latest = (await read()).settings;
         if (!latest.enabled || urls.some(url => excluded(latest, url))) {
           throw new Error('ویرا در این صفحه غیرفعال است.');
         }
-        const text = restore(output, mappings);
+        const result = restoreResult(output, used);
         const { resultView } = await browser.storage.local.get('resultView');
-        reply({ ok: true, text, finalView: resultView === 'final' });
+        reply({ ok: true, ...result, finalView: resultView === 'final' });
       } catch (error) {
         reply({ ok: false, error: errorMessage(error) });
       } finally {

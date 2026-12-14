@@ -140,11 +140,13 @@ test('rewriting masks selected text, displays final text, and safely applies or 
       const result = await shadowElement(page, '.result');
       expect(await result.textContent()).toContain('پروژه محرمانه');
       expect(await result.$('b')).toBeNull();
+      expect(await result.$('.restored')).toBeTruthy();
       expect(await result.evaluate(node => [...node.closest('section')!.querySelectorAll('button:not([role=tab])')].map(button => button.textContent))).toEqual(['جایگزینی متن', 'بازگشت']);
       if (count === 1) expect(await result.$('ins')).toBeTruthy();
       else expect(await (await shadowElement(page, '[aria-selected=true]')).textContent()).toBe('متن نهایی');
       await (await shadowElement(page, '[role=tab]', 'متن نهایی')).click();
       expect(await result.$('ins')).toBeNull();
+      expect(await result.$eval('.restored', node => node.textContent)).toBe('پروژه محرمانه');
       expect(await result.textContent()).toBe('گزارش پروژه محرمانه آماده است. <b>نمونه</b>');
     }
 
@@ -189,7 +191,7 @@ test('rewriting masks selected text, displays final text, and safely applies or 
     await (await shadowElement(page, 'button', 'لحن رسمی')).click();
     await shadowElement(page, '.result');
     await (await shadowElement(page, 'button', 'جایگزینی متن')).click();
-    await expect(single).toHaveValue('گزارش پروژه محرمانه آماده است. <b>نمونه</b>');
+    await expect(single).toHaveValue('گزارش نام آزمایشی آماده است. <b>نمونه</b>');
 
     await page.locator('input[type=password]').focus();
     await page.keyboard.press('Control+a');
@@ -235,15 +237,16 @@ test('read-only selection supports custom instructions, cancellation, recovery a
     await exposeAssistant(cdp);
     await (await shadowElement(page, '.trigger')).click();
     await (await shadowElement(page, 'button', 'دستور سفارشی')).click();
-    await (await shadowElement(page, 'textarea')).fill('خلاصه کن');
+    await (await shadowElement(page, 'textarea')).fill('پروژه محرمانه را خلاصه کن');
     await worker.evaluate(() => (globalThis as typeof globalThis & { disconnectContext(): void }).disconnectContext());
-    expect(await (await shadowElement(page, 'textarea')).inputValue()).toBe('خلاصه کن');
+    expect(await (await shadowElement(page, 'textarea')).inputValue()).toBe('پروژه محرمانه را خلاصه کن');
     api.setMode('slow');
     await (await shadowElement(page, 'button[type=submit]')).click();
     await expect.poll(() => api.requests.length).toBe(2);
     await (await shadowElement(page, 'button', 'لغو درخواست')).click();
     await expect.poll(() => api.cancelled()).toBe(true);
-    expect(api.requests[1]?.prompt).toContain('خلاصه کن');
+    expect(api.requests[1]?.prompt).toContain('نام آزمایشی را خلاصه کن');
+    expect(api.requests[1]?.prompt).not.toContain('پروژه محرمانه');
 
     api.setMode('error');
     await (await shadowElement(page, 'button', 'لحن رسمی')).click();
@@ -423,4 +426,39 @@ test('site controls share exclusions and update an already-open editor', async (
   await options.reload();
   await expect(options.locator('#add-domain')).toBeEnabled();
   await expect(options.locator('#domain-list li')).toHaveCount(0);
+});
+
+test('restoring a cached editor reconnects Vira and refreshes exclusions', async ({ extension }) => {
+  const { context, extensionId } = extension;
+  const api = await provider();
+  try {
+    const options = await context.newPage();
+    await options.goto('chrome-extension://' + extensionId + '/options.html');
+    await configure(options, api.url);
+    const page = await context.newPage();
+    await page.route('http://editor.test/**', route => route.fulfill({
+      contentType: 'text/html', body: '<textarea>Some text</textarea>',
+    }));
+    await page.goto('http://editor.test/first');
+    const field = page.locator('textarea');
+    await field.focus();
+    await field.press('Control+a');
+    const trigger = page.locator('[data-vira-assistant]');
+    await expect(trigger).toHaveCount(1);
+    await page.evaluate(() => window.addEventListener('pageshow', event => {
+      document.body.dataset.restored = String(event.persisted);
+    }));
+    await page.goto('http://editor.test/next');
+    await options.locator('nav a[href="#websites"]').click();
+    await options.locator('#domain').fill('editor.test');
+    await options.locator('#add-domain').click();
+    await expect(options.locator('#domain-list button')).toBeEnabled();
+    await page.evaluate(() => history.back());
+    await expect(page.locator('body')).toHaveAttribute('data-restored', 'true');
+    await expect(trigger).toHaveCount(0);
+    await options.locator('#domain-list button').click();
+    await field.focus();
+    await field.press('Control+a');
+    await expect(trigger).toHaveCount(1);
+  } finally { await api.close(); }
 });

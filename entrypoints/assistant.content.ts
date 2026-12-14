@@ -198,9 +198,10 @@ export default defineContentScript({
             failure(response?.error ?? 'پاسخ سرویس معتبر نیست.', operation);
             return;
           }
-          showResult(operation.name, response.text, response.finalView === true);
+          showResult(operation.name, response.text, response.finalView === true, response.markers);
         });
         port.onDisconnect.addListener(() => {
+          void browser.runtime.lastError;
           if (id !== epoch || request !== port) return;
           request = undefined;
           failure('ارتباط قطع شد. دوباره تلاش کنید.', operation);
@@ -212,7 +213,7 @@ export default defineContentScript({
       }
     }
 
-    function showResult(title: string, text: string, finalView: boolean) {
+    function showResult(title: string, text: string, finalView: boolean, markers = '') {
       if (!snapshot) return;
       const original = snapshot;
       const body = element('div');
@@ -235,11 +236,30 @@ export default defineContentScript({
           (tab as HTMLElement).tabIndex = current === index ? 0 : -1;
         });
         display.setAttribute('aria-labelledby', 'vira-result-tab-' + index);
+        let offset = 0;
+        function annotate(parent: HTMLElement, value: string) {
+          const flags = markers.slice(offset, offset + value.length);
+          offset += value.length;
+          let start = 0;
+          for (const match of flags.matchAll(/1+/g)) {
+            const end = match.index + match[0].length;
+            const term = element('span', value.slice(match.index, end), 'restored');
+            term.title = 'ویرا این عبارت را پیش از ارسال جایگزین کرد و در پاسخ بازگرداند.';
+            parent.append(value.slice(start, match.index), term);
+            start = end;
+          }
+          parent.append(value.slice(start));
+        }
+        display.replaceChildren();
         if (index === 0) {
-          display.replaceChildren(...changes.map(part => element(
-            part.added ? 'ins' : part.removed ? 'del' : 'span', part.value.join(''),
-          )));
-        } else display.textContent = text;
+          for (const part of changes) {
+            const value = part.value.join('');
+            const node = element(part.added ? 'ins' : part.removed ? 'del' : 'span');
+            if (part.removed) node.textContent = value;
+            else annotate(node, value);
+            display.append(node);
+          }
+        } else annotate(display, text);
         display.scrollTop = 0;
         if (remember) void call('result-view', { value: index === 1 ? 'final' : 'diff' }).catch(() => {
           message.textContent = 'ذخیرهٔ شیوهٔ نمایش انجام نشد.';
@@ -295,12 +315,14 @@ export default defineContentScript({
       mount('trigger', trigger);
     }
 
+    let suspended = false;
     function connect() {
-      if (control || lifecycle.signal.aborted) return;
+      if (suspended || control || lifecycle.signal.aborted) return;
       try {
         const port = browser.runtime.connect({ name: 'vira-context' + frameSuffix });
         control = port;
         port.onMessage.addListener((context: Context) => {
+          if (control !== port) return;
           const previouslyActive = state.active;
           state = context;
           host.dataset.theme = state.appearance;
@@ -308,6 +330,7 @@ export default defineContentScript({
           else if (!previouslyActive) detect();
         });
         port.onDisconnect.addListener(() => {
+          void browser.runtime.lastError;
           if (control !== port) return;
           control = undefined;
           // Worker suspension only drops the transport. Keep the selection and panel.
@@ -333,6 +356,18 @@ export default defineContentScript({
     }
 
     const events = { signal: lifecycle.signal };
+    window.addEventListener('pagehide', () => {
+      suspended = true;
+      state.active = false;
+      close();
+      control?.disconnect();
+      control = undefined;
+    }, events);
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      suspended = false;
+      connect();
+    }, events);
     document.addEventListener('selectionchange', detect, { ...events, capture: true });
     document.addEventListener('pointerup', (event) => {
       if (!event.composedPath().includes(host)) detect();

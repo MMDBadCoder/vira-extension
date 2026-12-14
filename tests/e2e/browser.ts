@@ -40,6 +40,7 @@ export const test = base.extend<{
         JSON.stringify({ extensions: { ui: { developer_mode: true } } }));
       context = await chromium.launchPersistentContext(profile, {
         channel: 'chromium',
+        ignoreDefaultArgs: ['--disable-back-forward-cache'],
         headless: process.env.VIRA_HEADED !== '1',
         viewport: { width: 420, height: 360 },
         args: [

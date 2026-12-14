@@ -47,3 +47,4 @@
 .result-tabs [aria-selected=true] {background:var(--surface);border-color:var(--line);font-weight:700}
 .result ins {color:var(--good);background:var(--good-bg);text-decoration:underline}
 .result del {color:var(--bad);background:var(--bad-bg);text-decoration:line-through}
+.result .restored { border-bottom: 2px dotted var(--accent); cursor: help; }
