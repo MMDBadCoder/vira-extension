@@ -445,10 +445,17 @@ test('restoring a cached editor reconnects Vira and refreshes exclusions', async
     await field.press('Control+a');
     const trigger = page.locator('[data-vira-assistant]');
     await expect(trigger).toHaveCount(1);
+    const cdp = await context.newCDPSession(page);
+    await exposeAssistant(cdp);
+    api.setMode('slow');
+    await (await shadowElement(page, '.trigger')).click();
+    await (await shadowElement(page, 'button', 'لحن رسمی')).click();
+    await expect.poll(() => api.requests.length).toBe(2);
     await page.evaluate(() => window.addEventListener('pageshow', event => {
       document.body.dataset.restored = String(event.persisted);
     }));
     await page.goto('http://editor.test/next');
+    await expect.poll(() => api.cancelled()).toBe(true);
     await options.locator('nav a[href="#websites"]').click();
     await options.locator('#domain').fill('editor.test');
     await options.locator('#add-domain').click();
@@ -460,5 +467,14 @@ test('restoring a cached editor reconnects Vira and refreshes exclusions', async
     await field.focus();
     await field.press('Control+a');
     await expect(trigger).toHaveCount(1);
+    const extensions = await context.newPage();
+    await extensions.goto('chrome://extensions/');
+    const errors = await extensions.evaluate(async id => {
+      const api = (chrome as unknown as { developerPrivate: {
+        getExtensionInfo(id: string): Promise<{ runtimeErrors: { message: string }[] }>;
+      } }).developerPrivate;
+      return (await api.getExtensionInfo(id)).runtimeErrors.map(error => error.message);
+    }, extensionId);
+    expect(errors).toEqual([]);
   } finally { await api.close(); }
 });
