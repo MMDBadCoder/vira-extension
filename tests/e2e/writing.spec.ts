@@ -356,7 +356,7 @@ test('settings manage profiles, exclusions and validated JSON without exporting 
   }
 });
 
-test('selection icon opens in a modal and an embedded rich-text editor', async ({ extension }) => {
+test('selection panel escapes a clipped modal and a narrow embedded editor', async ({ extension }) => {
   const { context, extensionId } = extension;
   const api = await provider();
   try {
@@ -366,20 +366,47 @@ test('selection icon opens in a modal and an embedded rich-text editor', async (
     const page = await context.newPage();
     await page.route('http://127.0.0.1/modal-editor', route => route.fulfill({
       contentType: 'text/html',
-      body: '<dialog><textarea>issue summary</textarea></dialog><iframe srcdoc="<div contenteditable>issue description</div>"></iframe>',
+      body: '<dialog style="width:140px;height:65px;transform:translateZ(0);overflow:hidden"><textarea>issue summary</textarea></dialog><iframe style="width:140px;height:65px;transform:scale(.9)" srcdoc="<div contenteditable>issue description</div>"></iframe>',
     }));
+    await page.setViewportSize({ width: 900, height: 650 });
     await page.goto('http://127.0.0.1/modal-editor');
+    const cdp = await context.newCDPSession(page);
+    async function openPanel() {
+      await expect(page.locator('[data-vira-assistant]:popover-open')).toHaveCount(1);
+      await exposeAssistant(cdp);
+      await (await shadowElement(page, '.trigger')).click();
+      const bounds = await (await shadowElement(page, '.panel')).boundingBox();
+      expect(bounds?.width).toBe(620);
+      expect(bounds?.x).toBeGreaterThanOrEqual(8);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(892);
+    }
     await page.locator('dialog').evaluate(dialog => (dialog as HTMLDialogElement).showModal());
     const field = page.locator('textarea');
     await field.focus();
     await field.press('Control+a');
-    await expect(page.locator('dialog [data-vira-assistant]')).toHaveCount(1);
+    await openPanel();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-vira-assistant]')).toHaveCount(0);
     await page.locator('dialog').evaluate(dialog => (dialog as HTMLDialogElement).close());
     const frame = page.frameLocator('iframe');
     const editor = frame.locator('[contenteditable]');
     await editor.focus();
     await editor.press('Control+a');
-    await expect(frame.locator('[data-vira-assistant]')).toHaveCount(1);
+    await openPanel();
+    await (await shadowElement(page, 'button', 'لحن رسمی')).click();
+    await shadowElement(page, '.result');
+    await (await shadowElement(page, 'button', 'جایگزینی متن')).click();
+    await expect(editor).toContainText('گزارش');
+
+    await editor.focus();
+    await editor.press('Control+a');
+    await openPanel();
+    await page.setViewportSize({ width: 320, height: 240 });
+    const panel = await shadowElement(page, '.panel');
+    await expect.poll(async () => (await panel.boundingBox())?.width).toBe(304);
+    const bounds = await panel.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(8);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(232);
   } finally { await api.close(); }
 });
 

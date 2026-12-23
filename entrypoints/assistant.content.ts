@@ -27,11 +27,19 @@ export default defineContentScript({
         if (window.origin !== window.top!.location.origin) return;
       } catch { return; }
     }
+    const topWindow = window.top!;
+    const overlayDocument = topWindow.document;
+    const frameElements: Element[] = [];
+    for (let frameWindow: Window = window; frameWindow !== topWindow; frameWindow = frameWindow.parent) {
+      if (!frameWindow.frameElement) return;
+      frameElements.push(frameWindow.frameElement);
+    }
     const face = new FontFace('Vira Vazirmatn', 'url(' + persianFont + ')', { weight: '100 900' });
     const lifecycle = new AbortController();
     const host = element('div');
     host.dataset.viraAssistant = '';
     host.lang = 'fa';
+    host.popover = 'manual';
     const shadow = host.attachShadow({ mode: 'closed' });
     const css = element('style', theme + '\n' + controls + '\n' + styles);
     const shell = element('div', '', 'shell');
@@ -70,11 +78,21 @@ export default defineContentScript({
 
     function position() {
       if (!snapshot || !shell.firstElementChild) return;
-      const rect = selectionRect(snapshot, shadow);
-      const target = shell.getBoundingClientRect();
-      const visual = window.visualViewport;
+      let rect = frameElements.length && snapshot.kind === 'field'
+        ? snapshot.field.getBoundingClientRect() : selectionRect(snapshot, shadow);
+      for (const frame of frameElements) {
+        const bounds = frame.getBoundingClientRect();
+        const scaleX = bounds.width / ((frame as HTMLElement).offsetWidth || 1);
+        const scaleY = bounds.height / ((frame as HTMLElement).offsetHeight || 1);
+        rect = new DOMRect(bounds.left + (frame.clientLeft + rect.left) * scaleX,
+          bounds.top + (frame.clientTop + rect.top) * scaleY, rect.width * scaleX, rect.height * scaleY);
+      }
+      const visual = topWindow.visualViewport;
       const viewport = { left: visual?.offsetLeft ?? 0, top: visual?.offsetTop ?? 0,
-        width: visual?.width ?? window.innerWidth, height: visual?.height ?? window.innerHeight };
+        width: visual?.width ?? topWindow.innerWidth, height: visual?.height ?? topWindow.innerHeight };
+      shell.style.setProperty('--vira-viewport-width', viewport.width + 'px');
+      shell.style.setProperty('--vira-viewport-height', viewport.height + 'px');
+      const target = shell.getBoundingClientRect();
       const bottom = viewport.top + viewport.height;
       const right = viewport.left + viewport.width;
       const left = Math.max(viewport.left + 8, Math.min(rect.right - target.width, right - target.width - 8));
@@ -86,8 +104,8 @@ export default defineContentScript({
     }
 
     function mount(next: View, node: HTMLElement, focus = false) {
-      if (!document.fonts.has(face)) {
-        document.fonts.add(face);
+      if (!overlayDocument.fonts.has(face)) {
+        overlayDocument.fonts.add(face);
         void face.load().catch(() => {});
       }
       view = next;
@@ -95,8 +113,10 @@ export default defineContentScript({
       if (!host.isConnected) {
         const anchor = snapshot?.kind === 'field' ? snapshot.field : snapshot?.range.startContainer;
         const element = anchor instanceof Element ? anchor : anchor?.parentElement;
-        const container = element?.closest('dialog:modal, [popover]:popover-open') ?? document.documentElement;
+        const overlayAnchor = frameElements.at(-1) ?? element;
+        const container = overlayAnchor?.closest('dialog:modal, [popover]:popover-open') ?? overlayDocument.documentElement;
         container.append(host);
+        host.showPopover();
       }
       position();
       if (focus) node.querySelector<HTMLElement>('[data-first], button')?.focus({ preventScroll: true });
@@ -372,25 +392,33 @@ export default defineContentScript({
     document.addEventListener('pointerup', (event) => {
       if (!event.composedPath().includes(host)) detect();
     }, { ...events, capture: true });
-    document.addEventListener('pointerdown', (event) => {
+    function dismissOutside(event: PointerEvent) {
       if (view !== 'closed' && !event.composedPath().includes(host)) close();
-    }, { ...events, capture: true });
-    document.addEventListener('keyup', (event) => {
-      if (event.key !== 'Escape' && !event.composedPath().includes(host)) detect();
-    }, { ...events, capture: true });
-    document.addEventListener('keydown', (event) => {
+    }
+    function dismissWithEscape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || view === 'closed') return;
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       event.preventDefault();
       if (view === 'loading') { cancel(); profiles(); }
       else close(true);
+    }
+    document.addEventListener('pointerdown', dismissOutside, { ...events, capture: true });
+    document.addEventListener('keydown', dismissWithEscape, { ...events, capture: true });
+    if (overlayDocument !== document) {
+      overlayDocument.addEventListener('pointerdown', dismissOutside, { ...events, capture: true });
+      overlayDocument.addEventListener('keydown', dismissWithEscape, { ...events, capture: true });
+      topWindow.addEventListener('resize', position, events);
+      topWindow.addEventListener('scroll', position, { ...events, capture: true, passive: true });
+    }
+    document.addEventListener('keyup', (event) => {
+      if (event.key !== 'Escape' && !event.composedPath().includes(host)) detect();
     }, { ...events, capture: true });
     window.addEventListener('resize', position, events);
     window.addEventListener('scroll', (event) => {
       if (!event.composedPath().includes(host)) position();
     }, { ...events, capture: true, passive: true });
-    window.visualViewport?.addEventListener('scroll', position, events);
-    window.visualViewport?.addEventListener('resize', position, events);
+    topWindow.visualViewport?.addEventListener('scroll', position, events);
+    topWindow.visualViewport?.addEventListener('resize', position, events);
     browser.runtime.onMessage.addListener((message) => {
       if (message?.type === 'site-host') return Promise.resolve(location.hostname);
       if (message?.type === 'refresh-context') { connect(); return; }
@@ -402,7 +430,7 @@ export default defineContentScript({
       profiles();
     });
     ctx.onInvalidated(() => {
-      document.fonts.delete(face);
+      overlayDocument.fonts.delete(face);
       lifecycle.abort();
       control?.disconnect();
       close();

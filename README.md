@@ -18,7 +18,7 @@
 
 ## Install
 
-1. Download `vira-extension-1.5.1-chrome.zip` from the [1.5.1 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.5.1) and extract it.
+1. Download `vira-extension-1.5.2-chrome.zip` from the [1.5.2 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.5.2) and extract it.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
 4. Open Vira settings, enter your provider endpoint, model, and API key, then enable the assistant.
