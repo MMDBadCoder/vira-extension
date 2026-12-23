@@ -1,6 +1,6 @@
 {
   "name": "vira-extension",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "scripts": {
     "test": "vitest run",
     "prepare": "wxt prepare",

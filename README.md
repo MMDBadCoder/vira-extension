@@ -21,7 +21,7 @@
 
 ## Install
 
-1. Download `vira-extension-1.6.0-chrome.zip` from the [1.6.0 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.6.0) and extract it.
+1. Download `vira-extension-1.6.1-chrome.zip` from the [1.6.1 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.6.1) and extract it.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
 4. Enable Vira in its popup to use offline Persian cleanup. For AI rewrites, enter your provider endpoint, model, and API key in settings.
