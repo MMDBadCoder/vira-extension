@@ -33,7 +33,7 @@ test('validates imported settings and projects only supported fields', () => {
   expect(clean).not.toHaveProperty('apiKey');
   expect(excluded(clean, 'https://sub.example.test/path')).toBe(true);
   expect(excluded(clean, 'https://another-example.test')).toBe(false);
-  expect(() => parseSettings({ ...defaults(), enabled: true })).toThrow();
+  expect(parseSettings({ ...defaults(), enabled: true }).enabled).toBe(true);
   expect(() => parseSettings({ ...defaults(), schemaVersion: 999 })).toThrow();
   expect(() => parseSettings({ ...defaults(), mappings: [{ id: '1', original: '', replacement: 'x', enabled: true }] })).toThrow();
 });

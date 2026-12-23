@@ -19,3 +19,7 @@ main>label{padding:14px 16px;border-radius:14px;background:var(--bg);justify-con
 .site-icon svg {width:23px}
 #site-menu button {margin-top:12px;width:100%;padding:8px 12px;color:var(--site-color);background:var(--surface);border:1px solid currentColor;border-radius:10px;font-weight:650}
 #site-menu button:hover {background:var(--site-color);color:var(--surface)}
+#update {padding:12px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:12px;background:var(--bg)}
+#update p {color:var(--muted);font-size:13px}
+.update-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.update-actions a {color:var(--accent);text-underline-offset:3px;font-weight:650}

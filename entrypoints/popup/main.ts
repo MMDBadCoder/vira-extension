@@ -1,3 +1,4 @@
+import type { Release } from '../../lib/releases';
 import { activeSite } from '../../lib/active-site';
 import { browser } from 'wxt/browser';
 import { call } from '../../lib/client';
@@ -21,7 +22,7 @@ async function refresh() {
   status.textContent = connectionLabels[connection.status];
   status.dataset.state = connection.status;
   document.documentElement.dataset.theme = appearance;
-  feedback.textContent = configured ? '' : 'برای شروع، آدرس سرویس و مدل را در تنظیمات وارد کنید.';
+  feedback.textContent = configured ? '' : 'پاک‌سازی فارسی آفلاین است. برای بازنویسی هوشمند، سرویس و مدل را تنظیم کنید.';
 }
 
 toggle.onchange = async () => {
@@ -74,3 +75,20 @@ async function initializeSite() {
 }
 
 void refresh().then(initializeSite).catch((error: unknown) => { feedback.textContent = errorText(error); });
+
+async function showUpdate() {
+  const update = await call<Release | undefined>('check-update');
+  if (!update) return;
+  const { dismissedRelease } = await browser.storage.local.get('dismissedRelease');
+  if (dismissedRelease === update.version) return;
+  const card = document.querySelector<HTMLElement>('#update')!;
+  document.querySelector('#update-version')!.textContent = update.version;
+  document.querySelector<HTMLAnchorElement>('#update-download')!.href = update.download;
+  document.querySelector<HTMLButtonElement>('#update-dismiss')!.onclick = async () => {
+    await browser.storage.local.set({ dismissedRelease: update.version });
+    card.hidden = true;
+  };
+  card.hidden = false;
+}
+
+void showUpdate().catch(() => { /* An unavailable update check should not interrupt the popup. */ });

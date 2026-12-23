@@ -1,3 +1,5 @@
+import { cleanupPersian } from '../lib/persian-cleanup';
+import { lostEmoji } from '../lib/emoji';
 import { diffArrays } from 'diff';
 import persianFont from '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2?inline';
 import { browser } from 'wxt/browser';
@@ -12,7 +14,7 @@ import controls from '../lib/controls.css?inline';
 import styles from '../lib/assistant.css?inline';
 
 type PublicProfile = Pick<Profile, 'id' | 'name' | 'icon' | 'description'>;
-type Context = { active: boolean; appearance: Settings['appearance']; profiles: PublicProfile[] };
+type Context = { active: boolean; configured: boolean; appearance: Settings['appearance']; profiles: PublicProfile[] };
 type Rewrite = { name: string; profileId?: string; custom?: string };
 type View = 'closed' | 'trigger' | 'profiles' | 'custom' | 'loading' | 'result' | 'error';
 
@@ -45,7 +47,7 @@ export default defineContentScript({
     const shell = element('div', '', 'shell');
     shadow.append(css, shell);
 
-    let state: Context = { active: false, appearance: 'system', profiles: [] };
+    let state: Context = { active: false, configured: false, appearance: 'system', profiles: [] };
     const ancestors = location.ancestorOrigins;
     const topOrigin = ancestors.item(ancestors.length - 1);
     const frameSuffix = topOrigin && /^https?:/.test(topOrigin) ? ' ' + topOrigin : '';
@@ -146,6 +148,18 @@ export default defineContentScript({
       clearTimeout(timer);
       const body = element('div');
       const list = element('div', '', 'profile-list');
+      const cleanupTitle = 'پاک‌سازی نگارشی فارسی';
+      const cleanup = button(cleanupTitle, () => {
+        if (!snapshot) return;
+        showResult(cleanupTitle, cleanupPersian(snapshot.text), false);
+      }, 'local-cleanup');
+      cleanup.append(element('small', 'نیم‌فاصله، نشانه‌گذاری و حروف فارسی · بدون ارسال متن'));
+      list.append(cleanup);
+      if (!state.configured) {
+        body.append(list, settingsButton());
+        panel('ابزارهای نگارش', body, 'profiles');
+        return;
+      }
       if (!state.profiles.length) list.append(element('p', 'هیچ پروفایل فعالی وجود ندارد.'));
       for (const profile of state.profiles) {
         const option = button((profile.icon ? profile.icon + ' ' : '') + profile.name,
@@ -319,6 +333,11 @@ export default defineContentScript({
         actions.append(apply);
       }
       actions.append(button('بازگشت', profiles));
+      if (lostEmoji(original.text, text)) {
+        const warning = element('p', 'بعضی از ایموجی‌های متن اصلی در نتیجه تغییر کرده‌اند یا حذف شده‌اند. پیش از جایگزینی، متن را بررسی کنید.', 'warning');
+        warning.setAttribute('role', 'status');
+        body.append(warning);
+      }
       body.append(tabs, display, actions, message);
       panel(title, body, 'result');
     }

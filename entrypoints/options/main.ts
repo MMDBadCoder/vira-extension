@@ -340,8 +340,7 @@ function prepareImport(raw: Record<string, unknown>) {
   const key = hasConnection ? (raw.apiKey ?? '') : apiKey.value;
   if (typeof key !== 'string' || key.length > 4096 || /[\r\n]/.test(key)) throw new Error('کلید API معتبر نیست.');
   const settings = parseSettings({ ...raw, mappings: 'mappings' in raw ? raw.mappings : draft.mappings,
-    ...(hasConnection ? {} : { baseUrl: base.value, model: model.value,
-      enabled: base.value && model.value ? raw.enabled : false }) });
+    ...(hasConnection ? {} : { baseUrl: base.value, model: model.value }) });
   return { settings, key, hasConnection };
 }
 

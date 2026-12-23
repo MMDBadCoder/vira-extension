@@ -1,3 +1,4 @@
+import { fetchReleaseTag, newerRelease, releaseCheckInterval } from '../lib/releases';
 import { activeSite } from '../lib/active-site';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
@@ -21,6 +22,7 @@ async function read(): Promise<State> {
 function publicState(settings: Settings, active: boolean) {
   return {
     active,
+    configured: Boolean(settings.baseUrl && settings.model),
     appearance: settings.appearance,
     profiles: settings.profiles.filter((profile) => profile.enabled)
       .map(({ id, name, icon, description }) => ({ id, name, icon, description })),
@@ -67,6 +69,25 @@ export default defineBackground(() => {
     }
   });
 
+  let updateCheck: Promise<ReturnType<typeof newerRelease>> | undefined;
+  async function checkUpdate() {
+    const { releaseCheck } = await browser.storage.local.get('releaseCheck') as {
+      releaseCheck?: { checkedAt: number; tag: string | null };
+    };
+    const installed = browser.runtime.getManifest().version;
+    if (releaseCheck && Date.now() - releaseCheck.checkedAt < releaseCheckInterval) {
+      return newerRelease(installed, releaseCheck.tag);
+    }
+    let tag = releaseCheck?.tag;
+    try {
+      tag = (await fetchReleaseTag()) ?? null;
+    } catch {
+      // Retain the last known release when GitHub is unavailable.
+    }
+    await browser.storage.local.set({ releaseCheck: { checkedAt: Date.now(), tag: tag ?? null } });
+    return newerRelease(installed, tag);
+  }
+
   async function handle(message: Record<string, unknown>, senderUrl: string) {
     await ready;
     const origin = browser.runtime.getURL('');
@@ -82,6 +103,10 @@ export default defineBackground(() => {
     }
     const current = await read();
     switch (message.type) {
+      case 'check-update':
+        if (!fromPopup) break;
+        updateCheck ??= checkUpdate().finally(() => { updateCheck = undefined; });
+        return updateCheck;
       case 'settings':
         return fromOptions ? current : {
           enabled: current.settings.enabled,

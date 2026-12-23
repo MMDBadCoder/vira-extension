@@ -108,7 +108,6 @@ export function parseSettings(value: unknown): Settings {
   const baseUrl = value.baseUrl.trim();
   const model = value.model.trim();
   if (baseUrl) endpoint(baseUrl, 'models');
-  if (value.enabled && (!baseUrl || !model)) throw new Error('ابتدا تنظیمات اتصال به هوش مصنوعی را تکمیل کنید.');
 
   const profiles = value.profiles.map((profile: unknown): Profile => {
     if (!record(profile) || !nonempty(profile.id, 100) || !nonempty(profile.name, 120) ||

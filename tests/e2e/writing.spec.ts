@@ -9,6 +9,7 @@ async function provider() {
   const requests: Recorded[] = [];
   let mode: 'success' | 'slow' | 'error' = 'success';
   let cancelled = false;
+  let rewriteText = 'گزارش نام آزمایشی آماده است. <b>نمونه</b>';
   const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'authorization,content-type');
@@ -32,7 +33,7 @@ async function provider() {
       res.end(JSON.stringify({ unexpected: 'invalid response' }));
       return;
     }
-    const text = prompt.endsWith('Connection test') ? 'Connection test' : 'گزارش نام آزمایشی آماده است. <b>نمونه</b>';
+    const text = prompt.endsWith('Connection test') ? 'Connection test' : rewriteText;
     res.end(JSON.stringify({ choices: [{ message: { content: text } }] }));
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -40,6 +41,7 @@ async function provider() {
   return {
     url: `http://127.0.0.1:${port}/v1/`,
     requests,
+    setRewriteText(text: string) { rewriteText = text; },
     setMode(next: typeof mode) { mode = next; },
     cancelled: () => cancelled,
     close() { server.closeAllConnections(); return new Promise<void>((resolve) => server.close(() => resolve())); },
@@ -504,4 +506,81 @@ test('restoring a cached editor reconnects Vira and refreshes exclusions', async
     }, extensionId);
     expect(errors).toEqual([]);
   } finally { await api.close(); }
+});
+
+test('offline Persian cleanup previews and applies text without a provider', async ({ extension }) => {
+  const { context, extensionId } = extension;
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.locator('#enabled').check();
+  await expect(popup.locator('#enabled')).toBeEnabled();
+  const page = await context.newPage();
+  await page.route('http://editor.test/offline', route => route.fulfill({
+    contentType: 'text/html; charset=utf-8', body: '<textarea>مي روم ،خوب؟بله 👩🏽‍💻</textarea>',
+  }));
+  await page.goto('http://editor.test/offline');
+  const field = page.locator('textarea');
+  await field.press('Control+a');
+  const cdp = await context.newCDPSession(page);
+  await exposeAssistant(cdp);
+  await (await shadowElement(page, '.trigger')).click();
+  await (await shadowElement(page, 'button', 'پاک‌سازی نگارشی فارسی')).click();
+  await (await shadowElement(page, '[role=tab]', 'متن نهایی')).click();
+  const expected = 'می‌روم، خوب؟ بله 👩🏽‍💻';
+  expect(await (await shadowElement(page, '.result')).textContent()).toBe(expected);
+  await (await shadowElement(page, 'button', 'جایگزینی متن')).click();
+  await expect(field).toHaveValue(expected);
+});
+
+test('emoji round-trip through the provider and missing emoji receive a warning', async ({ extension }) => {
+  const { context, extensionId } = extension;
+  const api = await provider();
+  const emoji = '👩🏽‍💻 🇮🇷 1️⃣ ❤️ 🙂🙂';
+  try {
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await configure(options, api.url);
+    const page = await context.newPage();
+    await page.route('http://editor.test/emoji', route => route.fulfill({
+      contentType: 'text/html; charset=utf-8', body: '<textarea>متن ' + emoji + '</textarea>',
+    }));
+    await page.goto('http://editor.test/emoji');
+    const field = page.locator('textarea');
+    const cdp = await context.newCDPSession(page);
+    async function rewrite(result: string) {
+      api.setRewriteText(result);
+      await field.press('Control+a');
+      await exposeAssistant(cdp);
+      await (await shadowElement(page, '.trigger')).click();
+      await (await shadowElement(page, 'button', 'لحن رسمی')).click();
+      await (await shadowElement(page, '[role=tab]', 'متن نهایی')).click();
+      expect(await (await shadowElement(page, '.result')).textContent()).toBe(result);
+      expect(api.requests.at(-1)?.prompt).toContain(emoji);
+    }
+    await rewrite('متن بهتر ' + emoji);
+    await (await shadowElement(page, 'button', 'جایگزینی متن')).click();
+    await expect(field).toHaveValue('متن بهتر ' + emoji);
+    await rewrite('متن بهتر 🙂');
+    expect(await (await shadowElement(page, '.warning')).textContent()).toContain('ایموجی');
+  } finally { await api.close(); }
+});
+
+test('the popup offers current release downloads and remembers dismissal per version', async ({ extension }) => {
+  const { context, extensionId } = extension;
+  const worker = context.serviceWorkers()[0]!;
+  const cache = (tag: string) => worker.evaluate(tag =>
+    chrome.storage.local.set({ releaseCheck: { checkedAt: Date.now(), tag } }), tag);
+  await cache('v2.0.0');
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByRole('link', { name: 'دانلود از گیت‌هاب' })).toHaveAttribute('href',
+    'https://github.com/MMDBadCoder/vira-extension/releases/download/v2.0.0/vira-extension-2.0.0-chrome.zip');
+  await popup.getByRole('button', { name: 'بعداً' }).click();
+  await expect(popup.locator('#update')).toBeHidden();
+  await popup.reload();
+  await expect(popup.locator('#update')).toBeHidden();
+  await cache('v2.0.1');
+  await popup.reload();
+  await expect(popup.locator('#update-version')).toHaveText('2.0.1');
+  await expect(popup.locator('#update')).toBeVisible();
 });

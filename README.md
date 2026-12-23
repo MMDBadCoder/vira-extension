@@ -7,6 +7,9 @@
 ## Features
 
 - Persian RTL interface with reusable writing profiles
+- Offline Persian cleanup for common half-space, punctuation, and letter corrections
+- A warning when an AI rewrite changes or drops an original emoji
+- A popup notice and download link for new GitHub releases
 - Review final text and highlighted changes before applying
 - Optional confidential phrase replacement before sending text to your provider
 - Configure a compatible Chat Completions endpoint, model, and API key
@@ -18,12 +21,12 @@
 
 ## Install
 
-1. Download `vira-extension-1.5.2-chrome.zip` from the [1.5.2 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.5.2) and extract it.
+1. Download `vira-extension-1.6.0-chrome.zip` from the [1.6.0 release](https://github.com/MMDBadCoder/vira-extension/releases/tag/v1.6.0) and extract it.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
-4. Open Vira settings, enter your provider endpoint, model, and API key, then enable the assistant.
+4. Enable Vira in its popup to use offline Persian cleanup. For AI rewrites, enter your provider endpoint, model, and API key in settings.
 
-Vira sends selected text to the provider you configure. Review that provider’s data handling before use. Confidential phrase replacement is optional and does not guarantee anonymization.
+AI rewrites send selected text to the provider you configure. Offline cleanup runs entirely in the browser. The popup checks GitHub for a new release up to once a day using a request for public release metadata. Review that provider’s data handling before use. Confidential phrase replacement is optional and does not guarantee anonymization.
 
 ## Development
 
